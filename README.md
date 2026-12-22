@@ -9,6 +9,26 @@ A maintained, drop-in replacement for [exceljs](https://github.com/exceljs/excel
 
 That is the whole migration. Every exceljs 4.4.0 unit and integration test passes unchanged.
 
+## Getting an `unzipper` security alert from exceljs?
+
+In December 2026, [GHSA-2756-j7rr-9464](https://github.com/advisories/GHSA-2756-j7rr-9464) (CVE-2026-59972, high) was published for `unzipper` 0.12.4 and older. exceljs 4.4.0 asks for `unzipper@^0.10.11`, a range that can't reach the fixed 0.12.5, so projects that install exceljs get the alert. exceljs-next doesn't use `unzipper`, so swapping it in clears the alert.
+
+If you install exceljs yourself, this keeps your `exceljs` imports as they are:
+
+```sh
+npm install exceljs@npm:exceljs-next
+```
+
+If another package brings exceljs in, add this to your `package.json` and reinstall:
+
+```json
+"overrides": {
+  "exceljs": "npm:exceljs-next@^4.5.0"
+}
+```
+
+How serious is it? The bug is in unzipper's `Extract`. exceljs only uses its `Parse`, so exceljs itself doesn't run the vulnerable code. The swap gets rid of the alert and the package behind it.
+
 ## Why
 
 exceljs gets around 88 million downloads a month, but its last release was 4.4.0 in October 2023. It pulls in about 190 packages, several of them deprecated, and it has unpatched security issues.
@@ -52,6 +72,7 @@ Two hardened defaults would have broken existing code. Here they are opt-in inst
 
 - Unreleased exceljs master commits since 4.4.0, including pivot table support.
 - `worksheet.pivotTables` is now `[]` on loaded workbooks, not `undefined`.
+- The streaming reader no longer crashes with `Cannot read properties of undefined (reading 'sheets')` ([exceljs#3064](https://github.com/exceljs/exceljs/issues/3064)). On Node 24, exceljs 4.4.0 hit it on 49 of 50 reads of small two- and three-sheet workbooks that exceljs itself had written, and updating `unzipper` to 0.12.5 didn't help. exceljs-next read all 50. Workbooks saved by Excel read fine in both.
 - Streaming reads stop promptly when you break out of the loop.
 - Non-xlsx input is rejected with a clear error instead of finishing silently.
 

@@ -1,6 +1,6 @@
 {
   "name": "exceljs-next",
-  "version": "4.5.0",
+  "version": "4.5.1",
   "description": "Maintained drop-in replacement for exceljs: same API, 5 packages instead of 193, security fixes included. Read, manipulate and write XLSX and CSV.",
   "private": false,
   "license": "MIT",
@@ -10,7 +10,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Atomics-hub/exceljs-next.git"
+    "url": "git+https://github.com/A5omics/exceljs-next.git"
   },
   "engines": {
     "node": ">=18"
@@ -149,7 +149,7 @@
     "typescript": "^3.9.7"
   },
   "bugs": {
-    "url": "https://github.com/Atomics-hub/exceljs-next/issues"
+    "url": "https://github.com/A5omics/exceljs-next/issues"
   },
-  "homepage": "https://github.com/Atomics-hub/exceljs-next#readme"
+  "homepage": "https://github.com/A5omics/exceljs-next#readme"
 }
