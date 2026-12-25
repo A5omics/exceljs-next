@@ -2,11 +2,13 @@
 
 This lists exceljs-next releases. For the history up to exceljs 4.4.0, see the [README](README.md#release-history).
 
-## 4.5.2 - 2026-12-24
+## 4.5.2 - 2026-12-25
 
 Security release.
 
 - CSV reading: a CSV file with a very long unfinished row could keep the process busy for a long time. Affects 4.5.0 and 4.5.1, and is the same flaw as CVE-2026-154347 in `fast-csv`. Parsing time now grows in proportion to the size of the input.
+- Shared formulas: a crafted formula could make each read of `cell.formula` slow (CVE-2026-128345, partly fixed before). Translating a formula now takes time in proportion to its length, and the results are the same.
+- Merged cells: a file with a merge below row 1,048,576, the last row in Excel, is now rejected like other oversized row numbers (CVE-2026-128343, partly fixed before).
 - README: a table of the exceljs CVEs published in 2026 with the status of each, in place of the earlier statement that known security issues were fixed.
 - Added this changelog and a security policy.
 - `package.json`: the `author` field now names the maintainer of this fork. Guyon Roche is credited as the original author under `contributors`.

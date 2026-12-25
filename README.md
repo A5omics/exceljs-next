@@ -80,7 +80,7 @@ exceljs had about 134 million downloads in the month to 23 December 2026, but it
 | Packages installed       | 193           | 5       |
 | Install size             | ~50 MB        | ~24 MB (most of it is the browser bundles and their source maps) |
 | Deprecated packages      | 6             | none    |
-| 17 exceljs CVEs from 2026 | all affect it | [12 fixed, 3 opt-in, 2 partly](#security) |
+| 17 exceljs CVEs from 2026 | all affect it | [14 fixed, 3 opt-in](#security) |
 | Write 100k rows (`writeBuffer`) | 1×     | ~1.5× faster |
 | Load 100k rows (`load`)         | 1×     | ~1.15× faster |
 | Stream-read 100k rows           | 1×     | ~1.25× faster |
@@ -105,9 +105,9 @@ The published exceljs CVEs of 2026, checked against this package. All of them af
 | CVE-2026-128340 | Memory exhaustion: defined name range | Fixed (`maxDefinedNameCells`) |
 | CVE-2026-128341 | Memory exhaustion: data validation range | Fixed (`maxDataValidationCells`, per worksheet) |
 | CVE-2026-128342 | Huge `sheetId` stalls the process | Fixed |
-| CVE-2026-128343 | Huge row number stalls the process | **Partly**: an oversized `<row>` number is rejected, but not every cell reference in a file is checked |
+| CVE-2026-128343 | Huge row number stalls the process | Fixed |
 | CVE-2026-128344 | Memory exhaustion: image anchor | Fixed |
-| CVE-2026-128345 | Slow regular expression on shared formulas | **Partly**: formulas over 8,192 characters are no longer translated, but reading `cell.formula` on many cells that share a long formula can still take seconds |
+| CVE-2026-128345 | Slow regular expression on shared formulas | Fixed |
 | CVE-2026-128346 | Streaming reader leaves temp files and open files | Fixed |
 | CVE-2026-128347 | Streaming writer `addImage` reads any file path | **Opt-in**: `ExcelJS.utils.safeJoin` |
 | CVE-2026-128348 | Formula injection through table column names | Fixed |

@@ -96,6 +96,24 @@ describe('hardening regression: crafted files (audit 2026-10-14)', () => {
       expect(wb.getWorksheet('S').getCell('A2').isMerged).to.equal(true);
     });
 
+    for (const ref of ['A30000000:A30000001', 'A1048576:A1048577', 'A30000000']) {
+      it(`rejects a merge below the last Excel row (${ref})`, async () => {
+        let error;
+        try {
+          await withMerge(ref);
+        } catch (e) {
+          error = e;
+        }
+        expect(error, 'load() must reject').to.be.an('error');
+        expect(error.message).to.contain('row number');
+      });
+    }
+
+    it('accepts a merge that ends on the last Excel row', async () => {
+      const wb = await withMerge('A1048575:B1048576');
+      expect(wb.getWorksheet('S').getCell('B1048576').isMerged).to.equal(true);
+    });
+
     it('limit is configurable through load options', async () => {
       let error;
       try {
@@ -306,6 +324,20 @@ describe('hardening regression: crafted files (audit 2026-10-14)', () => {
       expect(slideFormula(formula, 'A1', 'B2')).to.equal(formula);
       expect(Date.now() - start).to.be.below(500); // ~5000 ms without the length cap
     });
+
+    for (const [name, formula] of [
+      ['hyphens', '-'.repeat(8192)],
+      ['short names joined by hyphens', 'ab-'.repeat(2730)],
+      ['hyphens after a sheet separator', `A!${'-'.repeat(8190)}`],
+    ]) {
+      it(`slides 300 cells sharing a formula of ${name} in linear time`, () => {
+        const start = Date.now();
+        for (let i = 0; i < 300; i++) {
+          expect(slideFormula(formula, 'A1', 'B2')).to.equal(formula);
+        }
+        expect(Date.now() - start).to.be.below(5000); // over 20000 ms with the backtracking regular expression
+      });
+    }
 
     it('still slides normal formulas', () => {
       expect(slideFormula('SUM(A1:B2)+$C3+Sheet1!D4', 'A1', 'B2')).to.equal('SUM(B2:C3)+$C4+Sheet1!E5');
