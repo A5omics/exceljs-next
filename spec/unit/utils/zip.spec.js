@@ -2,11 +2,23 @@ const crypto = require('crypto');
 const {PassThrough, Readable, Writable} = require('stream');
 const {unzipBuffer, zipBuffer, ZipArchive, zipEntries, ZipLimitError} = require('../../../lib/utils/zip');
 
+// zlib.crc32 needs Node 20.15 or later
+/* eslint-disable no-bitwise */
+function crc32(data) {
+  let crc = ~0;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return ~crc >>> 0;
+}
+/* eslint-enable no-bitwise */
+
 // A one-entry stored archive whose sizes and offset live only in zip64 records.
 function zip64Archive(name, content) {
   const nameBytes = Buffer.from(name);
   const data = Buffer.from(content);
-  const crc = require('zlib').crc32(data);
+  const crc = crc32(data);
   const local = Buffer.alloc(30);
   local.writeUInt32LE(0x04034b50, 0);
   local.writeUInt16LE(45, 4);
