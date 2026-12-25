@@ -953,12 +953,6 @@ describe('Worksheet', () => {
     );
   });
 
-  it('puts the lotion in the basket', () => {
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('basket');
-    ws.getCell('A1').value = 'lotion';
-  });
-
   describe('Merge Cells', () => {
     it('references the same top-left value', () => {
       const wb = new ExcelJS.Workbook();
