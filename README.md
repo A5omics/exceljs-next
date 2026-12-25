@@ -1,6 +1,10 @@
 # exceljs-next
 
-A maintained, drop-in replacement for [exceljs](https://github.com/exceljs/exceljs). Same API, same types, same files out. It has a fraction of the dependencies, and the known security issues are fixed.
+A maintained, drop-in replacement for [exceljs](https://github.com/exceljs/exceljs). Same API, same types, same files out, far fewer dependencies.
+
+**Needs Node.js 18 or later.** (exceljs 4.4.0 declared 8.3.)
+
+This is the unscoped `exceljs-next`. It is not related to `@samsularifin05/exceljs-next`.
 
 ```diff
 - import ExcelJS from 'exceljs';
@@ -9,42 +13,115 @@ A maintained, drop-in replacement for [exceljs](https://github.com/exceljs/excel
 
 That is the whole migration. Every exceljs 4.4.0 unit and integration test passes unchanged.
 
-## Getting an `unzipper` security alert from exceljs?
+## Swap it in without touching your code
 
-In December 2026, [GHSA-2756-j7rr-9464](https://github.com/advisories/GHSA-2756-j7rr-9464) (CVE-2026-59972, high) was published for `unzipper` 0.12.4 and older. exceljs 4.4.0 asks for `unzipper@^0.10.11`, a range that can't reach the fixed 0.12.5, so projects that install exceljs get the alert. exceljs-next doesn't use `unzipper`, so swapping it in clears the alert.
-
-If you install exceljs yourself, this keeps your `exceljs` imports as they are:
+If you install exceljs yourself:
 
 ```sh
 npm install exceljs@npm:exceljs-next
 ```
 
-If another package brings exceljs in, add this to your `package.json` and reinstall:
+If another package brings exceljs in, add an override to your project and reinstall.
+
+npm, in `package.json`:
 
 ```json
 "overrides": {
-  "exceljs": "npm:exceljs-next@^4.5.0"
+  "exceljs": "npm:exceljs-next@^4.5.2"
 }
 ```
 
-How serious is it? The bug is in unzipper's `Extract`. exceljs only uses its `Parse`, so exceljs itself doesn't run the vulnerable code. The swap gets rid of the alert and the package behind it.
+pnpm, in `pnpm-workspace.yaml` (pnpm 10 also accepts `pnpm.overrides` in `package.json`):
+
+```yaml
+overrides:
+  exceljs: npm:exceljs-next@^4.5.2
+```
+
+Yarn, in `package.json`:
+
+```json
+"resolutions": {
+  "exceljs": "npm:exceljs-next@^4.5.2"
+}
+```
+
+Tested with npm 11.6, pnpm 10.33 and Yarn 1.22. npm refuses an override for a package you also depend on directly (`EOVERRIDE`); use the `npm install` line above for that.
+
+## Getting an `unzipper` security alert from exceljs?
+
+[GHSA-2756-j7rr-9464](https://github.com/advisories/GHSA-2756-j7rr-9464) (CVE-2026-59972, high) covers `unzipper` 0.12.4 and older. exceljs 4.4.0 asks for `unzipper@^0.10.11`, a range that can't reach the fixed 0.12.5. exceljs-next doesn't use `unzipper`, so swapping it in clears the alert.
+
+The bug is in unzipper's `Extract`. exceljs only uses its `Parse`, so the alert is not exploitable through exceljs. The swap gets rid of the alert and the package behind it. More: [exceljs and the unzipper security alert](https://tomryan.dev/writing/exceljs-unzipper-security-alert/).
+
+## Seeing these when you install exceljs?
+
+```
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory.
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported
+npm warn deprecated rimraf@2.7.1: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated fstream@1.0.12: This package is no longer supported.
+npm warn deprecated lodash.isequal@4.5.0: This package is deprecated.
+npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.
+```
+
+None of these packages are in the exceljs-next dependency tree.
+
+### `TypeError: Cannot read properties of undefined (reading 'sheets')`
+
+exceljs's streaming reader can fail with this ([exceljs#3064](https://github.com/exceljs/exceljs/issues/3064)). On Node 24, exceljs 4.4.0 hit it on 49 of 50 reads of small two- and three-sheet workbooks that exceljs itself had written, and updating `unzipper` to 0.12.5 didn't help. exceljs-next read all 50. Workbooks saved by Excel read fine in both.
 
 ## Why
 
-exceljs gets around 88 million downloads a month, but its last release was 4.4.0 in October 2023. It pulls in about 190 packages, several of them deprecated, and it has unpatched security issues.
+exceljs had about 134 million downloads in the month to 23 December 2026, but its last release was 4.4.0 in October 2023.
 
 |                          | exceljs 4.4.0 | exceljs-next |
 | ------------------------ | ------------- | ------- |
 | Packages installed       | 193           | 5       |
 | Install size             | ~50 MB        | ~24 MB (most of it is the browser bundles and their source maps) |
-| Deprecated packages      | yes           | none    |
-| Known security issues    | unpatched     | fixed   |
+| Deprecated packages      | 6             | none    |
+| 17 exceljs CVEs from 2026 | all affect it | [12 fixed, 3 opt-in, 2 partly](#security) |
 | Write 100k rows (`writeBuffer`) | 1×     | ~1.5× faster |
 | Load 100k rows (`load`)         | 1×     | ~1.15× faster |
 | Stream-read 100k rows           | 1×     | ~1.25× faster |
 | Stream-write 100k rows          | 1×     | same speed, 20% smaller file |
 
 Speeds are medians of 3 interleaved runs (100k rows × 10 columns, Node 24) on a busy machine, so treat them as rough.
+
+## Security
+
+The published exceljs CVEs of 2026, checked against this package. All of them affect exceljs 4.4.0. **Fixed** means by default. **Opt-in** means the default behaves like exceljs, because changing it would break working code.
+
+| CVE | Problem | exceljs-next |
+| --- | ------- | ------------ |
+| CVE-2026-78206 | Unbounded xlsx decompression | Fixed for `load`, `read` and `readFile`: 512 MiB per entry, 2 GiB in total. The streaming reader has a limit only if you set one |
+| CVE-2026-78207 | Prototype pollution through cell notes | Fixed |
+| CVE-2026-78208 | `addImage` reads any file path | **Opt-in**: resolve user input with `ExcelJS.utils.safeJoin` |
+| CVE-2026-78209 | CSV formula injection | **Opt-in**: `escapeFormulas: true` |
+| CVE-2026-128336 | Prototype pollution through a defined name | Fixed |
+| CVE-2026-128337 | Prototype pollution through a conditional formatting id | Fixed |
+| CVE-2026-128338 | Memory exhaustion: column range | Fixed |
+| CVE-2026-128339 | Memory exhaustion: merged range | Fixed (`maxMergeCells`, per worksheet) |
+| CVE-2026-128340 | Memory exhaustion: defined name range | Fixed (`maxDefinedNameCells`) |
+| CVE-2026-128341 | Memory exhaustion: data validation range | Fixed (`maxDataValidationCells`, per worksheet) |
+| CVE-2026-128342 | Huge `sheetId` stalls the process | Fixed |
+| CVE-2026-128343 | Huge row number stalls the process | **Partly**: an oversized `<row>` number is rejected, but not every cell reference in a file is checked |
+| CVE-2026-128344 | Memory exhaustion: image anchor | Fixed |
+| CVE-2026-128345 | Slow regular expression on shared formulas | **Partly**: formulas over 8,192 characters are no longer translated, but reading `cell.formula` on many cells that share a long formula can still take seconds |
+| CVE-2026-128346 | Streaming reader leaves temp files and open files | Fixed |
+| CVE-2026-128347 | Streaming writer `addImage` reads any file path | **Opt-in**: `ExcelJS.utils.safeJoin` |
+| CVE-2026-128348 | Formula injection through table column names | Fixed |
+
+The range limits are high so that real workbooks still load, and a file just under them can use a lot of memory. For untrusted uploads, pass lower limits and `maxEntryUncompressedSize` / `maxTotalUncompressedSize`, and parse in a process with a memory limit.
+
+**CSV reading.** [CVE-2026-154347](https://www.cve.org/CVERecord?id=CVE-2026-154347) was published for `fast-csv`, which exceljs uses. exceljs-next 4.5.0 and 4.5.1 had the same flaw in their built-in CSV reader: a CSV file with a very long unfinished row could keep the process busy for a long time. Fixed in 4.5.2. The length of a row is still not capped, so limit the size of files you accept.
+
+```js
+const imagePath = ExcelJS.utils.safeJoin(uploadDir, userFileName);
+await workbook.csv.writeFile('export.csv', {escapeFormulas: true});
+```
+
+Most of these guards come from [exceljs-hardened](https://github.com/mateocallec/exceljs-hardened) (MIT). To report a problem, see [SECURITY.md](SECURITY.md). Changes by version are in [CHANGELOG.md](CHANGELOG.md).
 
 ## What changed under the hood
 
@@ -53,26 +130,11 @@ Speeds are medians of 3 interleaved runs (100k rows × 10 columns, Node 24) on a
 - **Dropped packages:** `tmp`, `uuid` and `readable-stream` are gone; Node built-ins do the same jobs.
 - **Kept:** the runtime dependencies are now `fflate`, `saxes` and `dayjs`.
 
-## Security fixes
-
-These come from [exceljs-hardened](https://github.com/mateocallec/exceljs-hardened) (MIT), reviewed line by line and merged:
-
-- Prototype pollution through crafted workbook XML.
-- Decompression bombs. `load()` checks every entry's declared size and caps its real output. Defaults are 512 MiB per entry and 2 GiB in total, which only rejects files that would not have loaded anyway. Override them with `maxEntryUncompressedSize` and `maxTotalUncompressedSize`.
-- Oversized ranges in merges, data validations and defined names, which could hang or crash the process.
-- An opt-in streaming-reader limit, using the same two options.
-- `ExcelJS.utils.safeJoin(baseDir, name)` for resolving image paths safely.
-
-Two hardened defaults would have broken existing code. Here they are opt-in instead:
-
-- **CSV formula escaping:** pass `escapeFormulas: true` to `csv.writeFile` / `csv.write` to prefix cells that start with `= + - @` and similar.
-- **Image paths:** `addImage({filename: '../logo.png'})` still works as it did in exceljs. Use `safeJoin` if the path comes from users.
-
 ## Other fixes on top of 4.4.0
 
 - Unreleased exceljs master commits since 4.4.0, including pivot table support.
 - `worksheet.pivotTables` is now `[]` on loaded workbooks, not `undefined`.
-- The streaming reader no longer crashes with `Cannot read properties of undefined (reading 'sheets')` ([exceljs#3064](https://github.com/exceljs/exceljs/issues/3064)). On Node 24, exceljs 4.4.0 hit it on 49 of 50 reads of small two- and three-sheet workbooks that exceljs itself had written, and updating `unzipper` to 0.12.5 didn't help. exceljs-next read all 50. Workbooks saved by Excel read fine in both.
+- The streaming reader no longer crashes with `reading 'sheets'` (see above).
 - Streaming reads stop promptly when you break out of the loop.
 - Non-xlsx input is rejected with a clear error instead of finishing silently.
 
@@ -197,7 +259,7 @@ const ExcelJS = require('exceljs');
 
 ## ES5 Imports[⬆](#contents)<!-- Link generated with jump2header -->
 
-To use the ES5 transpiled code, for example for node.js versions older than 10, use the dist/es5 path.
+To use the ES5 transpiled code, use the dist/es5 path. (exceljs-next needs Node.js 18 or later.)
 
 ```javascript
 const ExcelJS = require('exceljs/dist/es5');
