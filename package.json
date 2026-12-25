@@ -1,13 +1,19 @@
 {
   "name": "exceljs-next",
-  "version": "4.5.1",
-  "description": "Maintained drop-in replacement for exceljs: same API, 5 packages instead of 193, security fixes included. Read, manipulate and write XLSX and CSV.",
+  "version": "4.5.2",
+  "description": "Maintained exceljs fork and drop-in replacement: same API, no unzipper, 5 packages instead of 193. Read and write XLSX and CSV.",
   "private": false,
   "license": "MIT",
   "author": {
-    "name": "Guyon Roche",
-    "email": "guyon@live.com"
+    "name": "A5omics",
+    "url": "https://github.com/A5omics"
   },
+  "contributors": [
+    {
+      "name": "Guyon Roche (original author of exceljs)",
+      "url": "https://github.com/guyonroche"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/A5omics/exceljs-next.git"
@@ -24,6 +30,8 @@
     "excel.js",
     "LICENSE",
     "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
     "README_zh.md",
     "index.ts",
     "index.d.ts"
@@ -98,7 +106,13 @@
     "frozen",
     "split",
     "pageSetup",
-    "e18e"
+    "e18e",
+    "exceljs-fork",
+    "exceljs-replacement",
+    "unzipper",
+    "security",
+    "xlsx-reader",
+    "xlsx-writer"
   ],
   "dependencies": {
     "dayjs": "^1.8.34",
