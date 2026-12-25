@@ -1,35 +1,27 @@
 ---
 name: 🐛 Bug report
 about: Create a report to help us improve
-title: '[BUG] XYZ'
-labels: ':bug: Bug'
+title: '[BUG] '
 ---
 
-## 🐛 Bug Report
+<!-- Security problem? Do not open an issue. See SECURITY.md. -->
 
-<!-- A clear and concise description of what the bug is. -->
+## Bug report
 
-Lib version: X.Y.Z
+exceljs-next version:
 
-## Steps To Reproduce
+Node.js version:
 
-<!-- The exact steps required to reproduce the issue, ideally with a code example -->
+Does exceljs 4.4.0 do the same? (yes / no / not tried)
 
-```javascript
-const wb = new ExcelJS.Workbook();
-const ws = wb.addWorksheet('XYZ');
-
-ws.getCell('A1').value = 7;
-expect(ws.getCell('A1').value).to.equal(7);
-```
-
-## The expected behaviour:
-
-<!-- A clear and concise description of what you expected to happen. -->
-
-
-## Possible solution (optional, but very helpful):
+## Steps to reproduce
 
 ```javascript
+const ExcelJS = require('exceljs-next');
 
+const workbook = new ExcelJS.Workbook();
 ```
+
+## Expected behaviour
+
+## What happens instead

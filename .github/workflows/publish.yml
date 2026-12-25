@@ -1,0 +1,45 @@
+name: Publish to npm
+
+# Cannot publish until the owner has done all of this:
+#   1. npmjs.com > exceljs-next > Settings > Trusted publisher: GitHub Actions, A5omics/exceljs-next,
+#      workflow publish.yml, environment npm.
+#   2. GitHub > Settings > Environments: create "npm".
+#   3. GitHub > Settings > Variables: set NPM_TRUSTED_PUBLISHING to "ready".
+# Then tag the release (v4.5.2) and run this workflow on the tag. No npm token is used.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: vars.NPM_TRUSTED_PUBLISHING == 'ready'
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # trusted publishing needs npm 11.5.1 or later, which Node 24 ships
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check that the tag matches the package version
+        run: test "$GITHUB_REF" = "refs/tags/v$(node -p "require('./package.json').version")"
+      - run: npm install
+        env:
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: 'true'
+      - run: npm run build
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - run: npm run test:end-to-end
+      # prepublishOnly builds again and runs test:dist
+      - run: npm publish --provenance --access public
